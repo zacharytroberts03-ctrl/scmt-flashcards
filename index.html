@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SCMT Exam Flashcards</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f0f10;
+      --surface: #1a1a1d;
+      --surface2: #222226;
+      --border: #2a2a2d;
+      --text: #ffffff;
+      --muted: #a0a0a0;
+      --accent: #D97757;
+      --accent-muted: rgba(217, 119, 87, 0.15);
+      --accent-muted2: rgba(217, 119, 87, 0.08);
+      --green: #4ade80;
+      --green-muted: rgba(74, 222, 128, 0.12);
+      --red: #f87171;
+      --red-muted: rgba(248, 113, 113, 0.12);
+      --yellow: #fbbf24;
+      --radius: 12px;
+      --font: 'Inter', system-ui, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* ── Header ── */
+    header {
+      width: 100%;
+      max-width: 900px;
+      padding: 32px 24px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; flex-direction: column; gap: 2px; }
+    .brand h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
+    .brand span { font-size: 13px; color: var(--muted); }
+
+    .score-bar {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      font-size: 13px;
+    }
+    .score-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-weight: 600;
+      font-size: 13px;
+    }
+    .score-pill.known { background: var(--green-muted); color: var(--green); border: 1px solid rgba(74,222,128,0.2); }
+    .score-pill.review { background: var(--red-muted); color: var(--red); border: 1px solid rgba(248,113,113,0.2); }
+    .score-pill .dot { width: 7px; height: 7px; border-radius: 50%; }
+    .score-pill.known .dot { background: var(--green); }
+    .score-pill.review .dot { background: var(--red); }
+
+    /* ── Deck Selector ── */
+    .deck-selector-wrap {
+      width: 100%;
+      max-width: 900px;
+      padding: 24px 24px 0;
+    }
+    .deck-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 10px; }
+    .deck-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .deck-pill {
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 500;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+    .deck-pill:hover { border-color: var(--accent); color: var(--text); }
+    .deck-pill.active { background: var(--accent-muted); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+
+    /* ── Progress ── */
+    .progress-wrap {
+      width: 100%;
+      max-width: 900px;
+      padding: 20px 24px 0;
+    }
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .progress-meta strong { color: var(--text); }
+    .progress-track {
+      height: 4px;
+      background: var(--border);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 99px;
+      transition: width 0.3s ease;
+    }
+
+    /* ── Card Stage ── */
+    .card-stage {
+      width: 100%;
+      max-width: 900px;
+      padding: 28px 24px 0;
+      perspective: 1400px;
+    }
+
+    .card-scene {
+      width: 100%;
+      aspect-ratio: 16/9;
+      max-height: 340px;
+      cursor: pointer;
+      position: relative;
+    }
+
+    @media (max-width: 600px) {
+      .card-scene { aspect-ratio: 4/3; max-height: none; }
+    }
+
+    .card-inner {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .card-inner.flipped { transform: rotateY(180deg); }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: var(--radius);
+      padding: 36px 44px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .card-front {
+      background: var(--surface);
+      align-items: center;
+      text-align: center;
+    }
+    .card-back {
+      background: var(--surface2);
+      transform: rotateY(180deg);
+      align-items: flex-start;
+      text-align: left;
+      overflow-y: auto;
+    }
+
+    /* subtle grid texture on front */
+    .card-front::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(circle at 1px 1px, rgba(255,255,255,0.03) 1px, transparent 0);
+      background-size: 28px 28px;
+      pointer-events: none;
+    }
+
+    .card-deck-badge {
+      position: absolute;
+      top: 16px;
+      left: 20px;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--accent);
+      background: var(--accent-muted2);
+      border: 1px solid rgba(217,119,87,0.2);
+      padding: 3px 9px;
+      border-radius: 20px;
+    }
+
+    .card-flip-hint {
+      position: absolute;
+      bottom: 16px;
+      right: 20px;
+      font-size: 11px;
+      color: var(--muted);
+      opacity: 0.6;
+    }
+
+    .card-front-term {
+      font-size: clamp(20px, 4vw, 36px);
+      font-weight: 700;
+      line-height: 1.2;
+      letter-spacing: -0.5px;
+      color: var(--text);
+      max-width: 700px;
+    }
+
+    .card-front-sub {
+      margin-top: 10px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .card-back-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--accent);
+      margin-bottom: 14px;
+    }
+
+    .card-back-body {
+      font-size: clamp(14px, 2.2vw, 17px);
+      line-height: 1.7;
+      color: var(--text);
+    }
+
+    .card-back-body ul {
+      margin: 10px 0 0 0;
+      padding-left: 18px;
+    }
+    .card-back-body ul li { margin-bottom: 6px; }
+
+    .card-back-body .pro-con-wrap {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .pro-con-box {
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+    .pro-con-box.pros { background: var(--green-muted); border: 1px solid rgba(74,222,128,0.15); }
+    .pro-con-box.cons { background: var(--red-muted); border: 1px solid rgba(248,113,113,0.15); }
+    .pro-con-box strong { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+    .pro-con-box.pros strong { color: var(--green); }
+    .pro-con-box.cons strong { color: var(--red); }
+    .pro-con-box ul { padding-left: 14px; line-height: 1.6; }
+
+    /* status overlay on card */
+    .card-status-badge {
+      position: absolute;
+      top: 16px;
+      right: 20px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      padding: 4px 10px;
+      border-radius: 20px;
+    }
+    .card-status-badge.known { background: var(--green-muted); color: var(--green); border: 1px solid rgba(74,222,128,0.2); }
+    .card-status-badge.review { background: var(--red-muted); color: var(--red); border: 1px solid rgba(248,113,113,0.2); }
+
+    /* ── Controls ── */
+    .controls {
+      width: 100%;
+      max-width: 900px;
+      padding: 20px 24px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .nav-group { display: flex; gap: 10px; align-items: center; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-family: var(--font);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+    .btn:active { transform: scale(0.97); }
+    .btn.accent { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.accent:hover { background: #c4694a; border-color: #c4694a; color: #fff; }
+    .btn.ghost { background: transparent; border-color: var(--border); color: var(--muted); }
+    .btn.ghost:hover { color: var(--text); border-color: var(--text); }
+    .btn.active-toggle { background: var(--accent-muted); border-color: var(--accent); color: var(--accent); }
+    .btn.known-btn { background: var(--green-muted); border-color: rgba(74,222,128,0.3); color: var(--green); }
+    .btn.known-btn:hover { background: rgba(74,222,128,0.25); }
+    .btn.review-btn { background: var(--red-muted); border-color: rgba(248,113,113,0.3); color: var(--red); }
+    .btn.review-btn:hover { background: rgba(248,113,113,0.25); }
+    .btn:disabled { opacity: 0.3; cursor: not-allowed; transform: none; }
+
+    .mark-group { display: flex; gap: 10px; }
+
+    /* ── Keyboard Hints ── */
+    .keyboard-hints {
+      width: 100%;
+      max-width: 900px;
+      padding: 16px 24px 32px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      justify-content: center;
+    }
+    .kbd-hint { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+    kbd {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 26px;
+      height: 22px;
+      padding: 0 5px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-family: var(--font);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    /* ── Empty State ── */
+    .empty-state {
+      text-align: center;
+      padding: 60px 24px;
+      color: var(--muted);
+    }
+    .empty-state h2 { font-size: 18px; color: var(--text); margin-bottom: 8px; }
+    .empty-state p { font-size: 14px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>SCMT Exam Flashcards</h1>
+    <span id="deck-subtitle">All Decks — 98 cards</span>
+  </div>
+  <div class="score-bar">
+    <div class="score-pill known">
+      <div class="dot"></div>
+      <span id="known-count">0</span> Known
+    </div>
+    <div class="score-pill review">
+      <div class="dot"></div>
+      <span id="review-count">0</span> Review
+    </div>
+  </div>
+</header>
+
+<div class="deck-selector-wrap">
+  <div class="deck-label">Filter by Deck</div>
+  <div class="deck-pills" id="deck-pills">
+    <div class="deck-pill active" data-deck="All">All (98)</div>
+    <div class="deck-pill" data-deck="Contracting Terms">Contracting Terms</div>
+    <div class="deck-pill" data-deck="Contract Types">Contract Types</div>
+    <div class="deck-pill" data-deck="Negotiation Steps">Negotiation Steps</div>
+    <div class="deck-pill" data-deck="Closeout Checklist">Closeout Checklist</div>
+    <div class="deck-pill" data-deck="Reverse Auction">Reverse Auction</div>
+    <div class="deck-pill" data-deck="Supply Chain Glossary">SC &amp; PM Glossary</div>
+    <div class="deck-pill" data-deck="Procurement Glossary">Procurement Glossary</div>
+    <div class="deck-pill" data-deck="AI in PM">AI in PM</div>
+    <div class="deck-pill" data-deck="Blending PM Methods">Blending PM</div>
+    <div class="deck-pill" data-deck="DIRECT Framework">DIRECT Framework</div>
+  </div>
+</div>
+
+<div class="progress-wrap">
+  <div class="progress-meta">
+    <span>Card <strong id="card-index">1</strong> of <strong id="card-total">98</strong></span>
+    <span id="progress-pct">1%</span>
+  </div>
+  <div class="progress-track">
+    <div class="progress-fill" id="progress-fill" style="width:1%"></div>
+  </div>
+</div>
+
+<div class="card-stage">
+  <div class="card-scene" id="card-scene" onclick="flipCard()">
+    <div class="card-inner" id="card-inner">
+      <div class="card-face card-front" id="card-front">
+        <div class="card-deck-badge" id="front-badge">Contracting Terms</div>
+        <div class="card-status-badge" id="front-status" style="display:none"></div>
+        <div class="card-front-term" id="front-term">Acquisition</div>
+        <div class="card-front-sub">Click to reveal definition</div>
+        <div class="card-flip-hint">SPACE or click to flip</div>
+      </div>
+      <div class="card-face card-back" id="card-back">
+        <div class="card-deck-badge" id="back-badge">Contracting Terms</div>
+        <div class="card-back-label">Definition</div>
+        <div class="card-back-body" id="back-body"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="controls">
+  <div class="nav-group">
+    <button class="btn ghost" id="btn-prev" onclick="prevCard()">&#8592; Prev</button>
+    <button class="btn accent" id="btn-next" onclick="nextCard()">Next &#8594;</button>
+  </div>
+  <div class="mark-group">
+    <button class="btn known-btn" onclick="markCard('known')">&#10003; Known</button>
+    <button class="btn review-btn" onclick="markCard('review')">&#10006; Review</button>
+  </div>
+  <div class="nav-group">
+    <button class="btn ghost" id="btn-shuffle" onclick="toggleShuffle()">&#8645; Shuffle</button>
+    <button class="btn ghost" onclick="resetDeck()">&#8635; Reset</button>
+  </div>
+</div>
+
+<div class="keyboard-hints">
+  <div class="kbd-hint"><kbd>Space</kbd> Flip card</div>
+  <div class="kbd-hint"><kbd>&#8592;</kbd> Previous</div>
+  <div class="kbd-hint"><kbd>&#8594;</kbd> Next</div>
+  <div class="kbd-hint"><kbd>K</kbd> Mark known</div>
+  <div class="kbd-hint"><kbd>R</kbd> Mark review</div>
+</div>
+
+<script>
+// ─────────────────────────────────────────
+// FLASHCARD DATA
+// ─────────────────────────────────────────
+const RAW = [
+
+  // ── DECK 1: CONTRACTING TERMS ──────────
+  { deck:"Contracting Terms", front:"Acquisition", back:"Process of purchasing goods and services." },
+  { deck:"Contracting Terms", front:"Agile Procurement", back:"Emphasizes adaptability and responsiveness to make faster procurement decisions." },
+  { deck:"Contracting Terms", front:"Award Phase", back:"Involves contract signing and commitment of agency funds or other resources." },
+  { deck:"Contracting Terms", front:"Bidder Conference", back:"A meeting with prospective sellers prior to preparing a bid or proposal to ensure all prospective vendors have a clear and common understanding of the procurement." },
+  { deck:"Contracting Terms", front:"Blanket Purchase Agreement (BPA)", back:"A purchase order that a buyer makes with a vendor that allows them to place future orders without having to commit to exact dates and quantities; a simplified way to acquire goods at a predetermined price." },
+  { deck:"Contracting Terms", front:"Claims Administration", back:"Processing, adjudicating, and communicating contract claims." },
+  { deck:"Contracting Terms", front:"Contract", back:"A mutually binding agreement that obligates the seller to provide specified results, products, or services and obligates the buyer to pay for them." },
+  { deck:"Contracting Terms", front:"Contract Change Control System", back:"A process for collecting, analyzing, tracking, and communicating changes (both approved and denied) to the contract." },
+  { deck:"Contracting Terms", front:"Contract Closeout", back:"Process that a buyer takes to ensure all applicable project work and administrative actions have been completed by the seller, along with resolving all outstanding issues and paying remaining invoices." },
+  { deck:"Contracting Terms", front:"Contract Proposal", back:"An unsolicited (or solicited) offer made by one entity to another explaining how they'll buy or sell a product or service, how much it will cost, how long it will take, and the timeline." },
+  { deck:"Contracting Terms", front:"Cost Reimbursable Contract", back:"A type of contract where the seller is reimbursed for preapproved expenses and paid an additional amount as profit." },
+  { deck:"Contracting Terms", front:"Fixed-Price Contract", back:"A type of contract with straightforward terms where the price of the product, service, or result is set at the outset of the project." },
+  { deck:"Contracting Terms", front:"IDIQ Contract", back:"Indefinite Delivery, Indefinite Quantity — provides for an indefinite quantity of goods or services, with predetermined upper and lower limits within a fixed time period." },
+  { deck:"Contracting Terms", front:"Invitation for Bid (IFB)", back:"A call for contractors to submit proposals on a project for a specific product or service." },
+  { deck:"Contracting Terms", front:"Make or Buy Decisions", back:"Decisions made regarding the external purchase or internal manufacture of a product." },
+  { deck:"Contracting Terms", front:"Market Survey", back:"A technique used to identify qualified sources capable of fulfilling agency requirements." },
+  { deck:"Contracting Terms", front:"Micro-Purchases", back:"Used to acquire goods and services that do not exceed a nominal threshold." },
+  { deck:"Contracting Terms", front:"Post-Award Phase", back:"Involves contract and project management once the contract has been awarded; the goal is to make sure the project is delivered per the terms of the awarded contract." },
+  { deck:"Contracting Terms", front:"Pre-Award Phase", back:"Involves contract formation and establishment of high-level success criteria." },
+  { deck:"Contracting Terms", front:"Procurement Audit", back:"Review contracts and contracting processes for completeness, accuracy, and effectiveness." },
+  { deck:"Contracting Terms", front:"Procurement Management Plan", back:"A component of the project or program management plan that describes how a project team will acquire goods and services from outside of the performing organization." },
+  { deck:"Contracting Terms", front:"Procurement Negotiation", back:"A bargaining process between two or more entities to arrive at mutually agreeable contract terms." },
+  { deck:"Contracting Terms", front:"Procurement Statement of Work (SOW)", back:"Describes items to be procured in enough detail to enable prospective sellers to determine if they can provide the products, services, or results." },
+  { deck:"Contracting Terms", front:"Procurement Strategy", back:"Buyer's approach to determining the project delivery method, along with the type of legally binding agreement needed to deliver the desired results." },
+  { deck:"Contracting Terms", front:"Purchase Order (PO)", back:"A document issued by the buyer that indicates the descriptions, quantities, prices, payment terms, and performance dates; acceptance of the PO by a seller forms a contractual relationship." },
+  { deck:"Contracting Terms", front:"Request for Information (RFI)", back:"A document released to the public to gain insight into industry capabilities to provide needed products, services, or results." },
+  { deck:"Contracting Terms", front:"Request for Quotation (RFQ)", back:"A document eliciting quotations from vendors for needed products, services, or results." },
+  { deck:"Contracting Terms", front:"Request for Proposal (RFP)", back:"A document eliciting proposals from vendors for specific needs of a buyer." },
+  { deck:"Contracting Terms", front:"Reverse Auctions", back:"Sellers (vendors) compete to obtain the buyer's business by underbidding each other until the lowest one wins." },
+  { deck:"Contracting Terms", front:"Small Purchases", back:"Used to acquire goods and services that exceed the micro-purchase level." },
+  { deck:"Contracting Terms", front:"Solicitation", back:"Formalizes the contracting method and type as defined by the acquisition plan (e.g., IFB, RFP, RFQ)." },
+  { deck:"Contracting Terms", front:"Source Selection Criteria", back:"A set of attributes desired by the buyer which a seller is required to meet (or exceed) to be selected for a contract." },
+  { deck:"Contracting Terms", front:"Statement of Work (SOW)", back:"A document that describes project-specific products, services, or results to be delivered within a given period." },
+  { deck:"Contracting Terms", front:"Time and Materials (T&M) Contract", back:"A type of contract that combines elements of fixed and cost reimbursable contracts." },
+
+  // ── DECK 2: CONTRACT TYPES ─────────────
+  {
+    deck:"Contract Types",
+    front:"Fixed-Price Contract",
+    back:`<p><strong>Definition:</strong> Sets a fixed price for clearly defined deliverables. Best used when no significant scope changes are expected.</p>
+<div class="pro-con-wrap">
+  <div class="pro-con-box pros"><strong>Pros</strong><ul><li>Buyer has the least risk</li><li>Reduces cost uncertainty</li><li>Cost overruns are vendor's responsibility</li><li>Less time managing contract</li></ul></div>
+  <div class="pro-con-box cons"><strong>Cons</strong><ul><li>Deliverables must be clearly defined</li><li>Scope changes can add costs</li><li>Vendor may pad contract to boost profits</li></ul></div>
+</div>`,
+    isHTML: true
+  },
+  {
+    deck:"Contract Types",
+    front:"Cost-Reimbursable Contract",
+    back:`<p><strong>Definition:</strong> All costs are reimbursed to vendor plus a fee representing profit. Best used when significant scope changes are expected.</p>
+<div class="pro-con-wrap">
+  <div class="pro-con-box pros"><strong>Pros</strong><ul><li>Simple to draft</li><li>Cost usually lower than fixed-price</li><li>Provides flexibility for scope changes</li></ul></div>
+  <div class="pro-con-box cons"><strong>Cons</strong><ul><li>Buyer has the most risk</li><li>More time spent managing contracts</li><li>Buyer doesn't know total cost upfront</li></ul></div>
+</div>`,
+    isHTML: true
+  },
+  {
+    deck:"Contract Types",
+    front:"Time & Materials (T&M) Contract",
+    back:`<p><strong>Definition:</strong> Hybrid contracts with aspects of fixed-price and cost-reimbursable. Best for smaller projects and staff augmentation.</p>
+<div class="pro-con-wrap">
+  <div class="pro-con-box pros"><strong>Pros</strong><ul><li>Easy to create</li><li>Buyer has low to medium risk</li><li>Good for staff augmentation</li><li>Suitable for smaller projects</li></ul></div>
+  <div class="pro-con-box cons"><strong>Cons</strong><ul><li>Vendor not motivated to control costs</li><li>More time managing contracts</li><li>Potential for uncontrolled cost growth</li></ul></div>
+</div>`,
+    isHTML: true
+  },
+  {
+    deck:"Contract Types",
+    front:"IDIQ Contract",
+    back:`<p><strong>Definition:</strong> Indefinite Delivery, Indefinite Quantity — provides for an indefinite quantity of goods/services with predetermined upper and lower limits within a fixed time period.</p>
+<div class="pro-con-wrap">
+  <div class="pro-con-box pros"><strong>Pros</strong><ul><li>Reduces procurement lead time</li><li>Mitigates risks with a pool of qualified vendors</li><li>Simplifies bidding process</li><li>Helps with long-term planning</li></ul></div>
+  <div class="pro-con-box cons"><strong>Cons</strong><ul><li>Initial setup can be complex</li><li>May reduce acquisition flexibility</li><li>Difficult to change contract terms</li></ul></div>
+</div>`,
+    isHTML: true
+  },
+
+  // ── DECK 3: NEGOTIATION STEPS ──────────
+  { deck:"Negotiation Steps", front:"Step 1 — Conduct Due Diligence", back:"• Understand project requirements\n• Research the seller\n• Develop a strategy" },
+  { deck:"Negotiation Steps", front:"Step 2 — Meet with Seller", back:"• Build rapport\n• Identify seller's interests\n• Develop a strong relationship" },
+  { deck:"Negotiation Steps", front:"Step 3 — Bargain with Seller", back:"• Address seller's interests\n• Trade concessions\n• Look for win-win solutions" },
+  { deck:"Negotiation Steps", front:"Step 4 — Agree on Terms", back:"• Agree on scope, schedule, and budget\n• Discuss technical approach\n• Set project constraints" },
+  { deck:"Negotiation Steps", front:"Step 5 — Finalize Agreement", back:"• Sign agreement\n• Thank the seller\n• Leave on good terms" },
+
+  // ── DECK 4: CLOSEOUT CHECKLIST ─────────
+  { deck:"Closeout Checklist", front:"Closeout Step 1", back:"Verify receipt of goods and services." },
+  { deck:"Closeout Checklist", front:"Closeout Step 2", back:"Check product/service quality." },
+  { deck:"Closeout Checklist", front:"Closeout Step 3", back:"Conduct a procurement audit." },
+  { deck:"Closeout Checklist", front:"Closeout Step 4", back:"Confirm contractual obligations are met." },
+  { deck:"Closeout Checklist", front:"Closeout Step 5", back:"Settle claims." },
+  { deck:"Closeout Checklist", front:"Closeout Step 6", back:"Obtain final acceptance." },
+  { deck:"Closeout Checklist", front:"Closeout Step 7", back:"Disperse final payments." },
+  { deck:"Closeout Checklist", front:"Closeout Step 8", back:"Close out contract." },
+  { deck:"Closeout Checklist", front:"Closeout Step 9", back:"Document lessons learned." },
+  { deck:"Closeout Checklist", front:"Closeout Step 10", back:"Create final performance report." },
+  { deck:"Closeout Checklist", front:"Closeout Step 11", back:"Archive contract files." },
+
+  // ── DECK 5: REVERSE AUCTION QUESTIONS ──
+  { deck:"Reverse Auction", front:"Reverse Auction Question 1", back:"What are the benefits to my organization if we run a reverse auction?" },
+  { deck:"Reverse Auction", front:"Reverse Auction Question 2", back:"What selection criteria will I use?" },
+  { deck:"Reverse Auction", front:"Reverse Auction Question 3", back:"How will I streamline the bidding process?" },
+  { deck:"Reverse Auction", front:"Reverse Auction Question 4", back:"What technology will I use?" },
+  { deck:"Reverse Auction", front:"Reverse Auction Question 5", back:"When will I run the auction?" },
+  { deck:"Reverse Auction", front:"Reverse Auction Question 6", back:"How long will the auction last?" },
+  { deck:"Reverse Auction", front:"Reverse Auction Question 7", back:"How solid is my Statement of Work (SOW)?" },
+  { deck:"Reverse Auction", front:"Reverse Auction Question 8", back:"Do I have enough vendors?" },
+  { deck:"Reverse Auction", front:"Reverse Auction Question 9", back:"How will I get vendors to participate?" },
+  { deck:"Reverse Auction", front:"Reverse Auction Question 10", back:"How important are long-term vendor relationships?" },
+
+  // ── DECK 6: SUPPLY CHAIN & PM GLOSSARY ─
+  { deck:"Supply Chain Glossary", front:"Agile", back:"A methodology used in project management that relies on iterative and incremental development." },
+  { deck:"Supply Chain Glossary", front:"Cross-Functional Flow Chart", back:"A diagram illustrating the steps in a process as well as who is responsible for each step; also known as a swimlane." },
+  { deck:"Supply Chain Glossary", front:"DIRECT Framework", back:"A model that works alongside other project management methodologies by focusing on six pillars: Define, Investigate, Resolve, Execute, Change, and Transition." },
+  { deck:"Supply Chain Glossary", front:"GSCF Framework", back:"Global Supply Chain Forum (GSCF) Framework — a framework of eight processes focused on managing transactions between companies as well as relationships with customers and suppliers." },
+  { deck:"Supply Chain Glossary", front:"SIPOC", back:"An acronym for five elements found in every process: Suppliers, Inputs, Process, Outputs, and Customers." },
+  { deck:"Supply Chain Glossary", front:"SCOR Model", back:"Supply Chain Operations Reference (SCOR) — a standard that defines seven groups of supply chain processes: Plan, Source, Transform, Order, Fulfill, Return, and Orchestrate." },
+  { deck:"Supply Chain Glossary", front:"Value Stream Mapping", back:"A technique used to analyze the flow of materials and information needed to produce a product or service." },
+
+  // ── DECK 7: PROCUREMENT GLOSSARY ───────
+  { deck:"Procurement Glossary", front:"Blanket Purchase Agreement (BPA)", back:"A purchase order that allows a buyer and vendor to create future orders without having to commit to specific dates or quantities." },
+  { deck:"Procurement Glossary", front:"Conflict of Interest", back:"The point in a decision where personal interests are placed above the interests of a team or organization." },
+  { deck:"Procurement Glossary", front:"Contract Change Control System", back:"An environment for collecting, analyzing, tracking, and communicating all stages of a change." },
+  { deck:"Procurement Glossary", front:"Knowledge Management", back:"The process of collecting, storing, and sharing the knowledge within an organization." },
+  { deck:"Procurement Glossary", front:"Plan Procurement Management", back:"The process of documenting project procurement decisions, articulating the approach, and identifying potential sellers." },
+  { deck:"Procurement Glossary", front:"Procurement Management", back:"The linear process of determining a need, deciding how to source it, and negotiating prices and contracts in order to meet a project's objective." },
+
+  // ── DECK 8: AI IN PROJECT MANAGEMENT ───
+  { deck:"AI in PM", front:"AI Risk Plan Framework", back:"A structured approach to integrating AI into project risk management, covering risk identification, assessment, mitigation, and monitoring." },
+  { deck:"AI in PM", front:"Automation (AI)", back:"Using AI-driven systems to automate risk responses, reporting, and compliance tracking, thereby reducing manual efforts and improving accuracy." },
+  { deck:"AI in PM", front:"Compliance Tracking", back:"Monitoring project activities to ensure they align with industry regulations and company policies, often using AI to automate the process." },
+  { deck:"AI in PM", front:"Contingency Planning", back:"Preparing flexible response strategies for the most critical risks, with AI-driven plans adjusting based on real-time data." },
+  { deck:"AI in PM", front:"Ethical AI", back:"Ensuring AI tools operate fairly, securely, and responsibly, avoiding biased decisions, and adhering to legal and ethical standards." },
+  { deck:"AI in PM", front:"Monte Carlo Analysis", back:"A technique used in risk simulation to run multiple scenarios and assess the likelihood of different outcomes." },
+  { deck:"AI in PM", front:"Predictive Analytics", back:"AI's capability to process vast amounts of data to forecast probable consequences of different choices, aiding in risk-informed decision-making." },
+  { deck:"AI in PM", front:"Risk Identification", back:"The process of recognizing and documenting potential risks that could affect a project, typically enhanced by AI for greater accuracy." },
+  { deck:"AI in PM", front:"Risk Mitigation", back:"Taking actions to reduce either the probability or the impact of a risk, often informed by AI-driven insights." },
+  { deck:"AI in PM", front:"Risk Simulation", back:"Using AI to model different scenarios and assess how changes in key project variables could impact outcomes, aiding in preparedness." },
+  { deck:"AI in PM", front:"Risk-Informed Decision-Making", back:"Utilizing AI to analyze complex data and provide actionable recommendations, enhancing the confidence and accuracy of project decisions." },
+  { deck:"AI in PM", front:"Scenario-Based Contingency Planning", back:"AI generating different response strategies for high-priority risks, allowing teams to compare and choose the most effective approach." },
+  { deck:"AI in PM", front:"Supplier Risk", back:"Risks involving supplier availability, reliability, and performance, which AI can detect and advise on actions to mitigate delays or shortages." },
+
+  // ── DECK 9: BLENDING PM METHODS ────────
+  { deck:"Blending PM Methods", front:"Agile Project Management", back:"Project management framework where the time and cost are fixed but the scope is variable." },
+  { deck:"Blending PM Methods", front:"Complicated Problem", back:"A problem that is hard to understand but is still knowable." },
+  { deck:"Blending PM Methods", front:"Sprint", back:"A short time period (typically two weeks) of an agile project." },
+  { deck:"Blending PM Methods", front:"Story (Agile)", back:"In agile project management, a collection of tasks required to complete a work item." },
+  { deck:"Blending PM Methods", front:"Triple Constraint", back:"Managing time, cost, and scope in project management." },
+  { deck:"Blending PM Methods", front:"Waterfall Project Management", back:"Project management framework consisting of initiating, planning, executing, monitoring and controlling, and closing phases." },
+
+  // ── DECK 10: DIRECT FRAMEWORK ──────────
+  { deck:"DIRECT Framework", front:"D — Define the Objective", back:"<strong>Key Responsibility:</strong> Clarify what success looks like and set the project goal.<br><br><strong>Tool:</strong> Project Charter" , isHTML: true },
+  { deck:"DIRECT Framework", front:"I — Investigate the Options", back:"<strong>Key Responsibility:</strong> Research and analyze options before committing to a solution.<br><br><strong>Tools:</strong> House of Quality, Requirements Document (Request for Proposals)", isHTML: true },
+  { deck:"DIRECT Framework", front:"R — Resolve to a Course of Action", back:"<strong>Key Responsibility:</strong> Commit to a plan and document it fully.<br><br><strong>Tools:</strong> Work Breakdown Structure, Gantt Chart, Risk Register, Communications Plan, RACI Matrix", isHTML: true },
+  { deck:"DIRECT Framework", front:"E — Execute the Plan", back:"<strong>Key Responsibility:</strong> Carry out the work and track progress.<br><br><strong>Tools:</strong> Kanban Board, Project Scorecard, Action Item Tracker (Issues List)", isHTML: true },
+  { deck:"DIRECT Framework", front:"C — Change the Systems and Processes", back:"<strong>Key Responsibility:</strong> Implement changes to systems and processes as part of the transition.<br><br><strong>Tool:</strong> Go Live Plan", isHTML: true },
+  { deck:"DIRECT Framework", front:"T — Transition the People", back:"<strong>Key Responsibility:</strong> Prepare people for the new way of working through training and communication.<br><br><strong>Tools:</strong> Training Plan, Staffing Plan, Communications Plan", isHTML: true },
+];
+
+// ─────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────
+let currentDeck = "All";
+let deck = [...RAW];
+let idx = 0;
+let isFlipped = false;
+let shuffleOn = false;
+let marks = {}; // id -> 'known' | 'review'
+
+function getActiveDeck() {
+  return currentDeck === "All" ? [...RAW] : RAW.filter(c => c.deck === currentDeck);
+}
+
+function buildDeck() {
+  deck = getActiveDeck().map((c, i) => ({ ...c, _id: c.deck + '_' + i }));
+  if (shuffleOn) shuffleArray(deck);
+  idx = 0;
+  isFlipped = false;
+  renderCard();
+  updateProgress();
+}
+
+function shuffleArray(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+}
+
+// ─────────────────────────────────────────
+// RENDER
+// ─────────────────────────────────────────
+function renderCard() {
+  if (!deck.length) return;
+  const card = deck[idx];
+  const inner = document.getElementById('card-inner');
+  const frontBadge = document.getElementById('front-badge');
+  const backBadge = document.getElementById('back-badge');
+  const frontTerm = document.getElementById('front-term');
+  const backBody = document.getElementById('back-body');
+  const frontStatus = document.getElementById('front-status');
+
+  // reset flip without animation
+  inner.style.transition = 'none';
+  inner.classList.remove('flipped');
+  isFlipped = false;
+  // force reflow
+  inner.offsetHeight;
+  inner.style.transition = '';
+
+  frontBadge.textContent = card.deck;
+  backBadge.textContent = card.deck;
+  frontTerm.textContent = card.front;
+
+  if (card.isHTML) {
+    backBody.innerHTML = card.back;
+  } else {
+    // Convert bullet lists
+    const text = card.back;
+    if (text.includes('\n•') || text.startsWith('•')) {
+      const lines = text.split('\n').filter(l => l.trim());
+      backBody.innerHTML = '<ul>' + lines.map(l => `<li>${l.replace(/^•\s*/, '')}</li>`).join('') + '</ul>';
+    } else {
+      backBody.innerHTML = `<p>${text}</p>`;
+    }
+  }
+
+  // status badge
+  const cardKey = card._id;
+  const mark = marks[cardKey];
+  if (mark) {
+    frontStatus.style.display = '';
+    frontStatus.className = 'card-status-badge ' + mark;
+    frontStatus.textContent = mark === 'known' ? '✓ Known' : '✗ Review';
+  } else {
+    frontStatus.style.display = 'none';
+  }
+
+  updateProgress();
+  updateScores();
+}
+
+function updateProgress() {
+  const total = deck.length;
+  const current = idx + 1;
+  const pct = Math.round((current / total) * 100);
+  document.getElementById('card-index').textContent = current;
+  document.getElementById('card-total').textContent = total;
+  document.getElementById('progress-pct').textContent = pct + '%';
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('btn-prev').disabled = idx === 0;
+  document.getElementById('btn-next').disabled = idx === deck.length - 1;
+}
+
+function updateScores() {
+  const deckKeys = deck.map(c => c._id);
+  let known = 0, review = 0;
+  deckKeys.forEach(k => {
+    if (marks[k] === 'known') known++;
+    if (marks[k] === 'review') review++;
+  });
+  document.getElementById('known-count').textContent = known;
+  document.getElementById('review-count').textContent = review;
+}
+
+function updateDeckSubtitle() {
+  const count = currentDeck === "All" ? RAW.length : RAW.filter(c => c.deck === currentDeck).length;
+  const label = currentDeck === "All" ? "All Decks" : currentDeck;
+  document.getElementById('deck-subtitle').textContent = `${label} — ${count} cards`;
+}
+
+// ─────────────────────────────────────────
+// ACTIONS
+// ─────────────────────────────────────────
+function flipCard() {
+  const inner = document.getElementById('card-inner');
+  isFlipped = !isFlipped;
+  inner.classList.toggle('flipped', isFlipped);
+}
+
+function nextCard() {
+  if (idx < deck.length - 1) {
+    idx++;
+    isFlipped = false;
+    renderCard();
+  }
+}
+
+function prevCard() {
+  if (idx > 0) {
+    idx--;
+    isFlipped = false;
+    renderCard();
+  }
+}
+
+function markCard(type) {
+  if (!deck.length) return;
+  const card = deck[idx];
+  const key = card._id;
+  if (marks[key] === type) {
+    delete marks[key]; // toggle off
+  } else {
+    marks[key] = type;
+  }
+  renderCard();
+  // auto-advance on mark
+  setTimeout(() => {
+    if (idx < deck.length - 1) nextCard();
+  }, 350);
+}
+
+function toggleShuffle() {
+  shuffleOn = !shuffleOn;
+  const btn = document.getElementById('btn-shuffle');
+  btn.classList.toggle('active-toggle', shuffleOn);
+  buildDeck();
+}
+
+function resetDeck() {
+  marks = {};
+  buildDeck();
+}
+
+// ─────────────────────────────────────────
+// DECK PILLS
+// ─────────────────────────────────────────
+document.getElementById('deck-pills').addEventListener('click', function(e) {
+  const pill = e.target.closest('.deck-pill');
+  if (!pill) return;
+  document.querySelectorAll('.deck-pill').forEach(p => p.classList.remove('active'));
+  pill.classList.add('active');
+  currentDeck = pill.dataset.deck;
+  updateDeckSubtitle();
+  buildDeck();
+});
+
+// ─────────────────────────────────────────
+// KEYBOARD
+// ─────────────────────────────────────────
+document.addEventListener('keydown', function(e) {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  switch(e.key) {
+    case ' ':
+    case 'Spacebar':
+      e.preventDefault();
+      flipCard();
+      break;
+    case 'ArrowRight':
+      e.preventDefault();
+      nextCard();
+      break;
+    case 'ArrowLeft':
+      e.preventDefault();
+      prevCard();
+      break;
+    case 'k':
+    case 'K':
+      markCard('known');
+      break;
+    case 'r':
+    case 'R':
+      markCard('review');
+      break;
+  }
+});
+
+// ─────────────────────────────────────────
+// INIT
+// ─────────────────────────────────────────
+buildDeck();
+updateDeckSubtitle();
+</script>
+</body>
+</html>
